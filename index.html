@@ -1,0 +1,1136 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>час</title>
+<meta name="description" content="Генеративная аудиовизуальная пьеса длиной ровно в один час. Один файл, без библиотек и сети.">
+<meta name="theme-color" content="#06060a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2306060a'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23ffb066' stroke-opacity='0.85'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #e9e3d6;
+    --dim: rgba(233, 227, 214, 0.42);
+    --faint: rgba(233, 227, 214, 0.14);
+    --bg: #06060a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body {
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  /* ---------- вход ---------- */
+
+  #veil {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(120% 90% at 50% 45%, rgba(10, 9, 14, 0.72), rgba(4, 4, 7, 0.97) 70%);
+    transition: opacity 2.4s ease;
+    cursor: pointer;
+    z-index: 10;
+  }
+
+  #veil.gone { opacity: 0; pointer-events: none; }
+
+  .inner { text-align: center; transform: translateY(-2vh); }
+
+  .inner h1 {
+    font-size: clamp(46px, 11vw, 118px);
+    font-weight: 400;
+    letter-spacing: 0.34em;
+    /* letter-spacing adds a trailing gap; pull the word back to optical center */
+    margin-right: -0.34em;
+    color: var(--ink);
+    opacity: 0;
+    animation: rise 4s cubic-bezier(.16,.7,.24,1) 0.3s forwards;
+    text-shadow: 0 0 60px rgba(255, 176, 102, 0.16);
+  }
+
+  .inner .hint {
+    margin-top: 2.4rem;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--dim);
+    opacity: 0;
+    animation: rise 3s ease 1.2s forwards;
+  }
+
+  .inner .hint::after {
+    content: "";
+    display: block;
+    width: 1px;
+    height: 34px;
+    margin: 1.1rem auto 0;
+    background: linear-gradient(to bottom, var(--dim), transparent);
+    animation: pulse 3.6s ease-in-out 2.4s infinite;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.25; }
+    50%      { opacity: 0.9; }
+  }
+
+  /* ---------- шкала часа ---------- */
+
+  #dial {
+    position: fixed;
+    left: 32px;
+    right: 32px;
+    bottom: 26px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    opacity: 0;
+    transition: opacity 4s ease;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  #dial.on { opacity: 1; }
+  #dial.off { opacity: 0; }
+
+  #bar {
+    position: relative;
+    flex: 1;
+    height: 1px;
+    background: var(--faint);
+  }
+
+  #fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0%;
+    background: linear-gradient(to right, rgba(255, 176, 102, 0.35), rgba(255, 214, 170, 0.8));
+    box-shadow: 0 0 12px rgba(255, 176, 102, 0.4);
+  }
+
+  #fill::after {
+    content: "";
+    position: absolute;
+    right: -2px;
+    top: -2px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #ffd2a1;
+    box-shadow: 0 0 10px rgba(255, 190, 130, 0.9);
+  }
+
+  #stamp {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+    min-width: 5.2em;
+    text-align: right;
+  }
+
+  /* ---------- финал ---------- */
+
+  #coda {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 6s ease;
+    z-index: 6;
+  }
+
+  #coda.on { opacity: 1; pointer-events: auto; }
+
+  #coda .inner2 { text-align: center; }
+
+  #coda p {
+    font-size: clamp(20px, 3.4vw, 34px);
+    letter-spacing: 0.22em;
+    margin-right: -0.22em;
+    color: rgba(233, 227, 214, 0.8);
+    font-weight: 400;
+  }
+
+  #again {
+    margin-top: 2.6rem;
+    background: none;
+    border: 0;
+    color: var(--dim);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    cursor: pointer;
+    padding: 10px 14px;
+    transition: color 0.6s ease;
+  }
+
+  #again:hover, #again:focus-visible { color: var(--ink); outline: none; }
+
+  @media (max-width: 620px) {
+    #dial {
+      left: max(18px, env(safe-area-inset-left));
+      right: max(18px, env(safe-area-inset-right));
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      gap: 12px;
+    }
+    .inner h1 {
+      font-size: clamp(54px, 14vw, 118px);
+      letter-spacing: 0.26em;
+      margin-right: -0.26em;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .inner h1, .inner .hint { animation-duration: 0.01s; animation-delay: 0s; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <div id="veil" role="button" tabindex="0" aria-label="начать час">
+    <div class="inner">
+      <h1>час</h1>
+      <p class="hint">нажми, чтобы слушать</p>
+    </div>
+  </div>
+
+  <footer id="dial" aria-hidden="true">
+    <div id="bar"><div id="fill"></div></div>
+    <div id="stamp">00:00</div>
+  </footer>
+
+  <div id="coda">
+    <div class="inner2">
+      <p>час прошёл</p>
+      <button id="again" type="button">ещё час</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ------------------------------------------------------------------ *
+   *  «час» — самописная пьеса длиной ровно в один час.
+   *  Звук: медленная гармония, редкие щипки, воздух. Картинка: пыль,
+   *  круги от нот, дышащий свет. Всё живёт по одной кривой времени.
+   * ------------------------------------------------------------------ */
+
+  const HOUR = 3600;
+  const TAU = Math.PI * 2;
+
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
+  const chance = p => Math.random() < p;
+  const smooth = t => t * t * (3 - 2 * t);
+  const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  // Кривая часа: тихое начало, долгий расцвет, медленное угасание.
+  const ARC = [
+    [0, 0.05], [180, 0.10], [420, 0.22], [900, 0.40],
+    [1500, 0.58], [2100, 0.80], [2520, 0.92], [2880, 0.70],
+    [3210, 0.38], [3440, 0.14], [3600, 0.0]
+  ];
+
+  function energyAt(t) {
+    if (t <= 0) return ARC[0][1];
+    for (let i = 1; i < ARC.length; i++) {
+      if (t <= ARC[i][0]) {
+        const [t0, e0] = ARC[i - 1];
+        const [t1, e1] = ARC[i];
+        return lerp(e0, e1, smooth((t - t0) / (t1 - t0)));
+      }
+    }
+    return 0;
+  }
+
+  /* ================================================================== *
+   *  ЗВУК
+   * ================================================================== */
+
+  // Аккорды заданы нотами в удобной тесситуре, чтобы голоса не прыгали.
+  const CHORDS = [
+    { name: "ре",   notes: [50, 57, 62, 66, 69] },       // Dmaj9
+    { name: "си",   notes: [47, 54, 62, 66, 73] },       // Bm9
+    { name: "соль", notes: [43, 50, 59, 66, 71] },       // Gmaj7
+    { name: "ля",   notes: [45, 52, 61, 66, 71] },       // A6/9
+    { name: "фа#",  notes: [42, 49, 57, 61, 64, 69] },   // F#m11
+    { name: "ми",   notes: [40, 47, 55, 62, 66, 71] }    // Em9
+  ];
+
+  // Ре мажорная пентатоника плюс редкая до-диез — светлая, но не слащавая.
+  const SCALE = [57, 59, 62, 64, 66, 69, 71, 73, 74, 76, 78, 81, 83, 86];
+
+  // Тембр ноты задаёт её цвет в картинке.
+  const TONE_COLORS = {
+    2:  [255, 176, 102],  // ре  — янтарь
+    4:  [255, 217, 160],  // ми  — золото
+    6:  [255, 143, 168],  // фа# — роза
+    9:  [143, 227, 216],  // ля  — тил
+    11: [185, 166, 255]   // си  — фиалка
+  };
+  const FALLBACK_COLOR = [230, 220, 200];
+
+  function colorForMidi(midi) {
+    return TONE_COLORS[midi % 12] || FALLBACK_COLOR;
+  }
+
+  const Audio = {
+    ctx: null,
+    master: null,
+    dry: null,
+    send: null,
+    reverb: null,
+    windGain: null,
+    droneGain: null,
+    started: false,
+
+    init() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new Ctx({ latencyHint: "playback" });
+      this.ctx = ctx;
+
+      // Мягкий лимитер, чтобы плотные места не резали слух.
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -20;
+      comp.knee.value = 24;
+      comp.ratio.value = 3;
+      comp.attack.value = 0.02;
+      comp.release.value = 0.4;
+
+      const air = ctx.createBiquadFilter();
+      air.type = "highshelf";
+      air.frequency.value = 3200;
+      air.gain.value = 1.6;
+
+      const master = ctx.createGain();
+      master.gain.value = 0;
+      this.master = master;
+
+      const dry = ctx.createGain();
+      dry.gain.value = 0.82;
+      this.dry = dry;
+
+      const reverb = ctx.createConvolver();
+      reverb.buffer = this.makeImpulse(5.5);
+
+      // Не пускаем в реверберацию низ: иначе бас превращается в гул.
+      const revHP = ctx.createBiquadFilter();
+      revHP.type = "highpass";
+      revHP.frequency.value = 210;
+      revHP.Q.value = 0.5;
+      revHP.connect(reverb);
+      this.reverb = revHP;
+
+      const wet = ctx.createGain();
+      wet.gain.value = 0.42;
+      this.send = wet;
+
+      dry.connect(comp);
+      reverb.connect(wet);
+      wet.connect(comp);
+      comp.connect(air);
+      air.connect(master);
+      master.connect(ctx.destination);
+
+      this.wind();
+      this.drone();
+    },
+
+    // Импульсный отклик: шум с экспоненциальным спадом, слегка «тёмный».
+    makeImpulse(seconds) {
+      const ctx = this.ctx;
+      const rate = ctx.sampleRate;
+      const len = Math.floor(rate * seconds);
+      const buf = ctx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buf.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const t = i / len;
+          const n = Math.random() * 2 - 1;
+          lp = lp * 0.62 + n * 0.38;          // простой однополюсный фильтр
+          data[i] = lp * Math.pow(1 - t, 3.1) * 0.55;
+        }
+      }
+      return buf;
+    },
+
+    // Ветер: почти неслышный шум, который делает тишину живой.
+    wind() {
+      const ctx = this.ctx;
+      const len = Math.floor(ctx.sampleRate * 6);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99765 * b0 + white * 0.099046;
+        b1 = 0.963 * b1 + white * 0.2965164;
+        b2 = 0.57 * b2 + white * 1.0526913;
+        data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.06;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+
+      const band = ctx.createBiquadFilter();
+      band.type = "bandpass";
+      band.frequency.value = 880;
+      band.Q.value = 0.55;
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0.0;
+      this.windGain = gain;
+
+      // Очень медленное дыхание полосы.
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.018;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = 280;
+      lfo.connect(lfoGain);
+      lfoGain.connect(band.frequency);
+
+      src.connect(band);
+      band.connect(gain);
+      gain.connect(this.dry);
+      gain.connect(this.reverb);
+
+      src.start();
+      lfo.start();
+    },
+
+    // Нижняя педаль: три синусоиды, ре—ля—ре. Держит всю пьесу.
+    drone() {
+      const ctx = this.ctx;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      this.droneGain = g;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 240;
+      filter.Q.value = 0.4;
+
+      [36.71, 55.0, 73.42].forEach((f, i) => {
+        const o = ctx.createOscillator();
+        o.type = "sine";
+        o.frequency.value = f;
+        const og = ctx.createGain();
+        og.gain.value = i === 0 ? 0.5 : 0.22;
+        o.connect(og);
+        og.connect(filter);
+        o.start();
+      });
+
+      filter.connect(g);
+      g.connect(this.dry);
+      g.connect(this.reverb);
+    },
+
+    playChord(notes, when, dur) {
+      const ctx = this.ctx;
+      const g = ctx.createGain();
+      const level = 0.034;
+      const attack = 9;
+      const release = 15;
+
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(level, when + attack);
+      g.gain.setValueAtTime(level, when + dur - release);
+      g.gain.linearRampToValueAtTime(0.0001, when + dur);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(420, when);
+      filter.frequency.linearRampToValueAtTime(1150, when + dur * 0.55);
+      filter.frequency.linearRampToValueAtTime(520, when + dur);
+      filter.Q.value = 0.3;
+
+      filter.connect(g);
+      g.connect(this.dry);
+      g.connect(this.reverb);
+
+      notes.forEach((m, i) => {
+        const f = midiHz(m);
+        [-4, 4].forEach(detune => {
+          const o = ctx.createOscillator();
+          o.type = i % 2 === 0 ? "triangle" : "sine";
+          o.frequency.value = f;
+          o.detune.value = detune + (i - notes.length / 2) * 1.5;
+          const og = ctx.createGain();
+          og.gain.value = 0.5;
+          o.connect(og);
+          og.connect(filter);
+          o.start(when);
+          o.stop(when + dur + 0.2);
+        });
+      });
+    },
+
+    pluck(midi, when, vel = 1) {
+      const ctx = this.ctx;
+      const f = midiHz(midi);
+
+      const env = ctx.createGain();
+      const peak = 0.12 * vel;
+      env.gain.setValueAtTime(0.0001, when);
+      env.gain.linearRampToValueAtTime(peak, when + 0.006);
+      env.gain.exponentialRampToValueAtTime(0.0001, when + 3.2);
+
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = rand(-0.8, 0.8);
+
+      const o1 = ctx.createOscillator();
+      o1.type = "sine";
+      o1.frequency.value = f;
+
+      const o2 = ctx.createOscillator();
+      o2.type = "sine";
+      o2.frequency.value = f * 2.002;
+      const g2 = ctx.createGain();
+      g2.gain.value = 0.22;
+
+      const o3 = ctx.createOscillator();
+      o3.type = "sine";
+      o3.frequency.value = f * 3.01;
+      const g3 = ctx.createGain();
+      g3.gain.value = 0.06;
+
+      o1.connect(env);
+      o2.connect(g2);
+      g2.connect(env);
+      o3.connect(g3);
+      g3.connect(env);
+      env.connect(pan);
+      pan.connect(this.dry);
+      pan.connect(this.reverb);
+
+      o1.start(when); o2.start(when); o3.start(when);
+      o1.stop(when + 3.4); o2.stop(when + 3.4); o3.stop(when + 3.4);
+    },
+
+    bell(midi, when) {
+      const ctx = this.ctx;
+      const f = midiHz(midi);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, when);
+      env.gain.linearRampToValueAtTime(0.042, when + 0.02);
+      env.gain.exponentialRampToValueAtTime(0.0001, when + 9);
+
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = rand(-0.5, 0.5);
+
+      [1, 2.01, 3.02].forEach((mul, i) => {
+        const o = ctx.createOscillator();
+        o.type = "sine";
+        o.frequency.value = f * mul;
+        const og = ctx.createGain();
+        og.gain.value = i === 0 ? 0.8 : 0.12 / i;
+        o.connect(og);
+        og.connect(env);
+        o.start(when);
+        o.stop(when + 9.2);
+      });
+
+      env.connect(pan);
+      pan.connect(this.dry);
+      pan.connect(this.reverb);
+    },
+
+    sub(midi, when) {
+      const ctx = this.ctx;
+      const f = midiHz(midi);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, when);
+      env.gain.linearRampToValueAtTime(0.075, when + 2.5);
+      env.gain.exponentialRampToValueAtTime(0.0001, when + 11);
+      const o = ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.value = f;
+      o.connect(env);
+      env.connect(this.dry);
+      env.connect(this.reverb);
+      o.start(when);
+      o.stop(when + 11.2);
+    },
+
+    fadeIn(seconds = 10) {
+      const now = this.ctx.currentTime;
+      this.master.gain.cancelScheduledValues(now);
+      this.master.gain.setValueAtTime(0.0001, now);
+      this.master.gain.linearRampToValueAtTime(1.15, now + seconds);
+      this.windGain.gain.linearRampToValueAtTime(0.05, now + seconds * 2);
+      this.droneGain.gain.linearRampToValueAtTime(0.085, now + seconds * 1.5);
+    },
+
+    fadeOut(seconds = 25) {
+      const now = this.ctx.currentTime;
+      this.master.gain.cancelScheduledValues(now);
+      this.master.gain.setValueAtTime(this.master.gain.value, now);
+      this.master.gain.linearRampToValueAtTime(0.0001, now + seconds);
+      this.windGain.gain.linearRampToValueAtTime(0.0001, now + seconds);
+      this.droneGain.gain.linearRampToValueAtTime(0.0001, now + seconds);
+    }
+  };
+
+  /* ================================================================== *
+   *  КАРТИНКА
+   * ================================================================== */
+
+  const canvas = document.getElementById("scene");
+  const ctx2d = canvas.getContext("2d", { alpha: false });
+
+  const View = {
+    w: 0, h: 0, dpr: 1,
+    dust: [],
+    rings: [],
+    sparks: [],
+    glow: 0,          // общий тёплый свет, тянется за музыкой
+    warmth: 0,        // всплеск от аккорда
+    grain: null,
+    vignette: null,
+
+    init() {
+      this.resize();
+      window.addEventListener("resize", () => this.resize());
+      this.seedDust();
+      this.makeGrain();
+    },
+
+    resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      this.dpr = dpr;
+      this.w = window.innerWidth;
+      this.h = window.innerHeight;
+      canvas.width = Math.floor(this.w * dpr);
+      canvas.height = Math.floor(this.h * dpr);
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.makeVignette();
+      // При изменении размера пыль не должна вылезать за края.
+      for (const p of this.dust) {
+        p.x = clamp(p.x, 0, this.w);
+        p.y = clamp(p.y, 0, this.h);
+      }
+    },
+
+    seedDust() {
+      const count = Math.round(clamp(this.w * this.h / 3200, 140, 420));
+      this.dust = [];
+      for (let i = 0; i < count; i++) {
+        this.dust.push({
+          x: rand(0, this.w),
+          y: rand(0, this.h),
+          vx: rand(-2.2, 2.2),
+          vy: rand(-3.2, -0.4),
+          r: rand(0.5, 1.9),
+          phase: rand(0, TAU),
+          speed: rand(0.12, 0.4),
+          base: rand(0.07, 0.5),
+          color: FALLBACK_COLOR,
+          lit: 0
+        });
+      }
+    },
+
+    makeGrain() {
+      const size = 160;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const g = c.getContext("2d");
+      const img = g.createImageData(size, size);
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = Math.random() * 255;
+        img.data[i] = v;
+        img.data[i + 1] = v;
+        img.data[i + 2] = v;
+        img.data[i + 3] = 10;
+      }
+      g.putImageData(img, 0, 0);
+      this.grain = c;
+      this.grainPattern = ctx2d.createPattern(c, "repeat");
+    },
+
+    makeVignette() {
+      const c = document.createElement("canvas");
+      c.width = Math.max(2, this.w);
+      c.height = Math.max(2, this.h);
+      const g = c.getContext("2d");
+      const grad = g.createRadialGradient(
+        this.w / 2, this.h * 0.46, Math.min(this.w, this.h) * 0.18,
+        this.w / 2, this.h * 0.5, Math.max(this.w, this.h) * 0.78
+      );
+      grad.addColorStop(0, "rgba(0,0,0,0)");
+      grad.addColorStop(0.65, "rgba(0,0,0,0.26)");
+      grad.addColorStop(1, "rgba(0,0,0,0.82)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, c.width, c.height);
+      this.vignette = c;
+    },
+
+    note(color, strength = 1) {
+      const p = this.dust[Math.floor(Math.random() * this.dust.length)];
+      if (!p) return;
+
+      const x = p.x;
+      const y = p.y;
+      p.lit = Math.min(2.0, p.lit + 1.1);
+      p.color = color;
+
+      // Две волны: короткая яркая и долгая тихая — нота звучит и оставляет след.
+      for (let w = 0; w < 2; w++) {
+        this.rings.push({
+          x, y,
+          r: rand(2, 8),
+          max: w === 0 ? rand(28, 84) : rand(90, 240) * strength,
+          life: 0,
+          span: w === 0 ? rand(2.2, 3.6) : rand(4.0, 8.0),
+          color,
+          width: w === 0 ? rand(0.7, 1.4) : rand(0.5, 1.0)
+        });
+      }
+
+      for (let i = 0; i < 3; i++) {
+        this.sparks.push({
+          x, y,
+          vx: rand(-9, 9),
+          vy: rand(-14, -2),
+          life: 0,
+          span: rand(2.6, 6),
+          r: rand(0.7, 2.0),
+          color
+        });
+      }
+    },
+
+    chordBloom() {
+      this.warmth = Math.min(1, this.warmth + 0.5);
+    },
+
+    update(dt, t, energy) {
+      const targetGlow = 0.28 + energy * 0.95;
+      this.glow += (targetGlow - this.glow) * Math.min(1, dt * 0.7);
+      this.warmth *= Math.pow(0.5, dt / 7);
+
+      for (const p of this.dust) {
+        // Медленное поле течения: синусы дают дрейф без явного ветра.
+        const ax = Math.sin(p.y * 0.004 + t * 0.13 + p.phase) * 2.6;
+        const ay = Math.cos(p.x * 0.003 - t * 0.11 + p.phase) * 2.2;
+        p.vx += ax * dt;
+        p.vy += ay * dt;
+        p.vx *= Math.pow(0.5, dt / 6);
+        p.vy *= Math.pow(0.5, dt / 6);
+
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        const pad = 40;
+        if (p.x < -pad) p.x = this.w + pad;
+        if (p.x > this.w + pad) p.x = -pad;
+        if (p.y < -pad) p.y = this.h + pad;
+        if (p.y > this.h + pad) p.y = -pad;
+
+        p.lit *= Math.pow(0.5, dt / 1.9);
+      }
+
+      for (let i = this.rings.length - 1; i >= 0; i--) {
+        const r = this.rings[i];
+        r.life += dt;
+        if (r.life >= r.span) { this.rings.splice(i, 1); continue; }
+        const k = r.life / r.span;
+        r.r = lerp(4, r.max, 1 - Math.pow(1 - k, 2.2));
+      }
+
+      for (let i = this.sparks.length - 1; i >= 0; i--) {
+        const s = this.sparks[i];
+        s.life += dt;
+        if (s.life >= s.span) { this.sparks.splice(i, 1); continue; }
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vy -= 1.2 * dt;
+        s.vx *= Math.pow(0.5, dt / 3);
+      }
+    },
+
+    draw(t, energy) {
+      const { w, h } = this;
+
+      // Фон.
+      const bg = ctx2d.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, "#050508");
+      bg.addColorStop(0.55, "#08070c");
+      bg.addColorStop(1, "#0b0810");
+      ctx2d.fillStyle = bg;
+      ctx2d.fillRect(0, 0, w, h);
+
+      // Три медленных световых пятна.
+      ctx2d.globalCompositeOperation = "lighter";
+
+      const blobs = [
+        { x: w * (0.5 + 0.24 * Math.sin(t * 0.017)), y: h * (0.44 + 0.09 * Math.cos(t * 0.021)), r: Math.min(w, h) * 0.62, c: [255, 150, 86], a: 0.11 },
+        { x: w * (0.5 + 0.3 * Math.sin(t * 0.011 + 2.1)), y: h * (0.55 + 0.12 * Math.cos(t * 0.013 + 1.2)), r: Math.min(w, h) * 0.52, c: [255, 110, 140], a: 0.06 },
+        { x: w * (0.5 + 0.34 * Math.sin(t * 0.009 + 4.4)), y: h * (0.4 + 0.1 * Math.cos(t * 0.015 + 3.0)), r: Math.min(w, h) * 0.48, c: [90, 200, 200], a: 0.05 }
+      ];
+
+      for (const b of blobs) {
+        const rr = b.r * (0.85 + 0.25 * this.glow);
+        const g = ctx2d.createRadialGradient(b.x, b.y, 0, b.x, b.y, rr);
+        const a = b.a * (0.5 + this.glow * 0.8) * (1 + this.warmth * 0.5);
+        g.addColorStop(0, `rgba(${b.c[0]},${b.c[1]},${b.c[2]},${a})`);
+        g.addColorStop(0.55, `rgba(${b.c[0]},${b.c[1]},${b.c[2]},${a * 0.28})`);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx2d.fillStyle = g;
+        ctx2d.fillRect(0, 0, w, h);
+      }
+
+      // Пыль.
+      for (const p of this.dust) {
+        const flicker = 0.72 + 0.28 * Math.sin(t * p.speed * 4 + p.phase);
+        const alpha = (p.base * 0.55 + p.lit * 0.85) * flicker * (0.5 + this.glow);
+        if (alpha <= 0.01) continue;
+        const [r, g, b] = p.lit > 0.15 ? p.color : FALLBACK_COLOR;
+        const size = p.r * (1 + p.lit * 1.6);
+
+        // Погасшая пылинка — точка; возбуждённая — точка с ореолом.
+        if (p.lit > 0.12) {
+          ctx2d.beginPath();
+          ctx2d.fillStyle = `rgba(${r},${g},${b},${Math.min(alpha * 0.22, 0.26)})`;
+          ctx2d.arc(p.x, p.y, size * 3.6, 0, TAU);
+          ctx2d.fill();
+        }
+
+        ctx2d.beginPath();
+        ctx2d.fillStyle = `rgba(${r},${g},${b},${Math.min(alpha, 0.85)})`;
+        ctx2d.arc(p.x, p.y, size, 0, TAU);
+        ctx2d.fill();
+      }
+
+      // Круги от нот.
+      for (const r of this.rings) {
+        const k = r.life / r.span;
+        const alpha = Math.pow(1 - k, 2.0) * 0.95;
+        if (alpha <= 0.004) continue;
+        const [cr, cg, cb] = r.color;
+        // Свечение — широкий слабый штрих, а не shadowBlur: он дешевле.
+        ctx2d.beginPath();
+        ctx2d.strokeStyle = `rgba(${cr},${cg},${cb},${alpha * 0.16})`;
+        ctx2d.lineWidth = r.width * 3.4;
+        ctx2d.arc(r.x, r.y, r.r, 0, TAU);
+        ctx2d.stroke();
+
+        ctx2d.beginPath();
+        ctx2d.strokeStyle = `rgba(${cr},${cg},${cb},${alpha})`;
+        ctx2d.lineWidth = r.width;
+        ctx2d.arc(r.x, r.y, r.r, 0, TAU);
+        ctx2d.stroke();
+
+        // Второе, чуть большее кольцо — как эхо в воздухе.
+        ctx2d.beginPath();
+        ctx2d.strokeStyle = `rgba(${cr},${cg},${cb},${alpha * 0.38})`;
+        ctx2d.lineWidth = r.width * 0.6;
+        ctx2d.arc(r.x, r.y, r.r * 1.14, 0, TAU);
+        ctx2d.stroke();
+      }
+
+      // Искры.
+      for (const s of this.sparks) {
+        const k = s.life / s.span;
+        const alpha = (1 - k) * 0.7;
+        const [r, g, b] = s.color;
+        ctx2d.beginPath();
+        ctx2d.fillStyle = `rgba(${r},${g},${b},${alpha})`;
+        ctx2d.arc(s.x, s.y, s.r * (1 - k * 0.5), 0, TAU);
+        ctx2d.fill();
+      }
+
+      ctx2d.globalCompositeOperation = "source-over";
+
+      // Виньетка.
+      if (this.vignette) ctx2d.drawImage(this.vignette, 0, 0);
+
+      // Зерно — очень слабое, чтобы тёмное не было мёртвым.
+      if (this.grainPattern) {
+        ctx2d.save();
+        ctx2d.globalAlpha = 0.5;
+        ctx2d.translate(-Math.random() * 160, -Math.random() * 160);
+        ctx2d.fillStyle = this.grainPattern;
+        ctx2d.fillRect(0, 0, w + 160, h + 160);
+        ctx2d.restore();
+      }
+    }
+  };
+
+  /* ================================================================== *
+   *  ПАРТИТУРА
+   * ================================================================== */
+
+  const Score = {
+    startTime: 0,      // ctx.currentTime в момент старта
+    nextPluck: 0,
+    nextChord: 0,
+    nextBell: 0,
+    chordIndex: 0,
+    queue: []          // события для картинки
+  };
+
+  function pushVisual(delay, kind, midi) {
+    Score.queue.push({ at: Score.startTime + delay, kind, midi, color: colorForMidi(midi ?? 69) });
+  }
+
+  function scheduleChord(when, elapsed) {
+    const chord = CHORDS[Score.chordIndex % CHORDS.length];
+    Score.chordIndex++;
+    Audio.playChord(chord.notes, when, 54);
+    pushVisual(when - Audio.ctx.currentTime, "chord", chord.notes[2]);
+
+    // Низкий удар на смене гармонии — редко, только в плотной части.
+    if (energyAt(elapsed) > 0.45 && chance(0.55)) {
+      Audio.sub(chord.notes[0] - 12, when + rand(0.4, 1.6));
+    }
+  }
+
+  function pickPluckMidi() {
+    // Тяготение к верхним нотам в кульминации, к низким — в начале и конце.
+    const e = energyAt(Math.max(0, Audio.ctx.currentTime - Score.startTime));
+    const idx = Math.floor(rand(0, SCALE.length));
+    const biased = clamp(Math.round(idx * 0.55 + SCALE.length * 0.3 * e + rand(-2, 2)), 0, SCALE.length - 1);
+    return SCALE[biased];
+  }
+
+  function schedulePluck(when, elapsed) {
+    const e = energyAt(elapsed);
+    let midi = pickPluckMidi();
+
+    // Иногда нота повторяется на октаву выше — как отблеск.
+    Audio.pluck(midi, when, 0.55 + e * 0.5);
+    pushVisual(when - Audio.ctx.currentTime, "pluck", midi);
+
+    if (chance(0.18 + e * 0.2)) {
+      const m2 = clamp(midi + [5, 7, 12][Math.floor(rand(0, 3))], 57, 88);
+      Audio.pluck(m2, when + rand(0.12, 0.5), 0.35 + e * 0.3);
+      pushVisual(when + rand(0.12, 0.5) - Audio.ctx.currentTime, "pluck", m2);
+    }
+  }
+
+  function scheduleBell(when, elapsed) {
+    const midi = SCALE[Math.floor(rand(SCALE.length * 0.55, SCALE.length))] + 12;
+    Audio.bell(midi, when);
+    pushVisual(when - Audio.ctx.currentTime, "bell", midi);
+  }
+
+  function nextGap(e) {
+    // Чем плотнее музыка, тем чаще ноты, но всегда с дыханием.
+    const base = lerp(7.5, 0.62, Math.pow(e, 0.85));
+    return base * rand(0.55, 1.5);
+  }
+
+  function tick() {
+    if (!Audio.started) return;
+    const now = Audio.ctx.currentTime;
+    const elapsed = now - Score.startTime;
+
+    if (elapsed >= HOUR + 30) return;
+
+    const eNow = energyAt(elapsed);
+    const horizon = now + 0.3;
+
+    // Если вкладка спала, догоняем без залпа: пропущенное не играем.
+    if (Score.nextChord < now - 1) Score.nextChord = now + rand(0.2, 1.0);
+    if (Score.nextPluck < now - 1) Score.nextPluck = now + rand(1.5, 4.0);
+    if (Score.nextBell < now - 1) Score.nextBell = now + rand(10, 25);
+
+    // Аккорды: каждые 54 секунды, с наложением хвостов.
+    while (Score.nextChord < horizon && Score.nextChord - Score.startTime < HOUR) {
+      scheduleChord(Score.nextChord, Score.nextChord - Score.startTime);
+      Score.nextChord += 54;
+    }
+
+    // Щипки.
+    while (Score.nextPluck < horizon && Score.nextPluck - Score.startTime < HOUR - 40) {
+      schedulePluck(Score.nextPluck, Score.nextPluck - Score.startTime);
+      Score.nextPluck += nextGap(energyAt(Score.nextPluck - Score.startTime));
+    }
+
+    // Колокольчики.
+    while (Score.nextBell < horizon && Score.nextBell - Score.startTime < HOUR - 40) {
+      scheduleBell(Score.nextBell, Score.nextBell - Score.startTime);
+      Score.nextBell += rand(18, 54) / (0.35 + eNow);
+    }
+  }
+
+  /* ================================================================== *
+   *  ХОД ВРЕМЕНИ И ИНТЕРФЕЙС
+   * ================================================================== */
+
+  const veil = document.getElementById("veil");
+  const dial = document.getElementById("dial");
+  const fill = document.getElementById("fill");
+  const stamp = document.getElementById("stamp");
+  const coda = document.getElementById("coda");
+
+  let started = false;
+  let ended = false;
+  let lastFrame = performance.now();
+  let visualT = 0;
+
+  function fmt(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const r = s % 60;
+    return `${h ? h + ":" : ""}${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+
+  function begin() {
+    if (started) return;
+    started = true;
+
+    Audio.init();
+    Audio.started = true;
+    Audio.ctx.resume().then(() => {
+      Score.startTime = Audio.ctx.currentTime + 0.35;
+      Score.nextChord = Score.startTime + 1.5;
+      Score.nextPluck = Score.startTime + 3.0;
+      Score.nextBell = Score.startTime + 6;
+      Audio.fadeIn(9);
+
+      // Часы часов.
+      setInterval(tick, 180);
+      tick();
+    });
+
+    veil.classList.add("gone");
+    setTimeout(() => dial.classList.add("on"), 900);
+  }
+
+  function endOfHour() {
+    if (ended) return;
+    ended = true;
+    Audio.fadeOut(28);
+    dial.classList.remove("on");
+    dial.classList.add("off");
+
+    // Последняя нота — одна, высоко и тихо.
+    if (Audio.ctx) {
+      const when = Audio.ctx.currentTime + 1.2;
+      Audio.bell(SCALE[SCALE.length - 2] + 12, when);
+      pushVisual(1.2, "bell", SCALE[SCALE.length - 2]);
+    }
+
+    setTimeout(() => coda.classList.add("on"), 26000);
+  }
+
+  function frame(now) {
+    const dtRaw = (now - lastFrame) / 1000;
+    lastFrame = now;
+    // Ограничение шага: после свёрнутой вкладки не должно быть скачка.
+    const dt = clamp(dtRaw, 0, 0.05);
+    visualT += dt;
+
+    let elapsed = 0;
+    let e = 0;
+    if (started && Audio.ctx) {
+      elapsed = Audio.ctx.currentTime - Score.startTime;
+      e = energyAt(elapsed);
+    }
+
+    // События, которые уже прозвучали, отдаём картинке.
+    const nowCtx = Audio.ctx ? Audio.ctx.currentTime : 0;
+    let budget = 24;
+    while (Score.queue.length && Score.queue[0].at <= nowCtx && budget-- > 0) {
+      const ev = Score.queue.shift();
+      // Старые события после сна вкладки не оживляем — иначе вспышка.
+      if (nowCtx - ev.at > 2 && ev.kind !== "chord") continue;
+      if (ev.kind === "chord") {
+        View.chordBloom();
+        View.note(ev.color, 2.4);
+        View.note(ev.color, 1.2);
+      } else if (ev.kind === "bell") {
+        View.note(ev.color, 1.7);
+      } else {
+        View.note(ev.color, 1);
+      }
+    }
+    if (Score.queue.length > 200) Score.queue.length = 0;
+
+    View.update(dt, visualT, started ? e : 0.06);
+    View.draw(visualT, started ? e : 0.06);
+
+    if (started && !ended) {
+      const shown = clamp(elapsed, 0, HOUR);
+      fill.style.width = (shown / HOUR * 100).toFixed(3) + "%";
+      stamp.textContent = fmt(shown);
+      if (elapsed >= HOUR) endOfHour();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ================================================================== *
+   *  ЗАПУСК
+   * ================================================================== */
+
+  View.init();
+  requestAnimationFrame(frame);
+
+  console.log("%cчас", "font: 26px Georgia, serif; color: #ffb066; letter-spacing: 0.3em");
+  console.log("пьеса длиной ровно в один час. спасибо, что заглянул в консоль.");
+
+  veil.addEventListener("click", begin);
+  veil.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); begin(); }
+  });
+
+  document.getElementById("again").addEventListener("click", () => location.reload());
+
+  // Мобильные браузеры иногда усыпляют звук при возврате на вкладку.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && Audio.ctx && Audio.ctx.state === "suspended") {
+      Audio.ctx.resume();
+    }
+  });
+
+  // Клик по сцене — одиночная нота, если пьеса уже идёт.
+  window.addEventListener("pointerdown", e => {
+    if (!started || ended || e.target.closest("#veil, #coda, #again")) return;
+    const el = Audio.ctx.currentTime - Score.startTime;
+    const midi = SCALE[Math.floor(rand(SCALE.length * 0.45, SCALE.length))];
+    Audio.pluck(midi, Audio.ctx.currentTime + 0.02, 0.7);
+    pushVisual(0.02, "pluck", midi);
+    if (el > 0) View.chordBloom();
+  });
+})();
+</script>
+</body>
+</html>
